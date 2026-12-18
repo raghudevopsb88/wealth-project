@@ -63,5 +63,8 @@ We start with **Frontend first** to demonstrate that the web page loads but no f
 > **Important**
 > Note down the **private IP address** of each server after creation. Backend services communicate using private IPs. The Frontend server's Nginx reverse proxy uses these private IPs to route API requests.
 
+> **Security**
+> The EC2 security group used for this lab must **not** allow `0.0.0.0/0` on all ports. Allow port 80 from users, port 22 from your own IP, and ports 8000, 8080, 8081 and 5432 only from the VPC CIDR (for example `172.31.0.0/16`). The database and service docs use `0.0.0.0/0` in `pg_hba.conf`; in production restrict that to the VPC CIDR as well.
+
 > **Note**
 > After setting up Frontend (Step 1), open it in the browser — you will see the login page but registration/login will fail. As you set up each backend service, functionality will progressively start working.

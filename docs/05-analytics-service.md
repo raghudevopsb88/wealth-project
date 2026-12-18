@@ -87,6 +87,7 @@ RestartSec=10
 
 Environment=DATABASE_URL=postgresql+asyncpg://analytics_svc_user:localdev123@localhost:5432/wmp
 Environment=DB_SCHEMA=analytics_schema
+Environment=OTEL_EXPORTER_OTLP_ENDPOINT=
 Environment=LOG_LEVEL=INFO
 Environment=ENVIRONMENT=production
 
@@ -96,6 +97,8 @@ WantedBy=multi-user.target
 
 > **Important**
 > Replace `localhost` with the **private IP address** of your PostgreSQL server.
+>
+> `OTEL_EXPORTER_OTLP_ENDPOINT` is left empty because this setup has no OpenTelemetry collector. An empty value disables tracing; without it the service retries exporting to `localhost:4317` forever and fills the journal.
 >
 > Note the `DATABASE_URL` format uses `postgresql+asyncpg://` as the scheme because FastAPI uses async database drivers.
 
@@ -118,6 +121,7 @@ systemctl start analytics-service
 > systemctl stop analytics-service
 > cd /app && tar xzf /tmp/analytics-service.tar.gz
 > pip3.12 install --no-cache-dir .
+> chown -R appuser:appuser /app && chmod o-rwx /app -R
 > systemctl start analytics-service
 > ```
 
@@ -146,6 +150,12 @@ Expected response:
 ```json
 {"status":"healthy"}
 ```
+
+> **Note**
+> With `--workers 4` you will see `Table creation skipped (likely already created by another worker)` at startup. Each worker tries to create the same tables at once; the warning is harmless and the service continues.
+>
+> **Troubleshooting**
+> If `POST /api/v1/valuations/<portfolio-id>/calculate` returns 500 with `permission denied for table holdings`, the Analytics grants on `portfolio_schema` in `02-postgresql.md` are missing or were run before Portfolio Service created its tables. Re-run the `GRANT SELECT` and `ALTER DEFAULT PRIVILEGES ... FOR ROLE portfolio_svc_user` statements.
 
 > **Hint**
 > **The `--workers 4` flag runs 4 uvicorn worker processes for handling concurrent requests. Adjust based on your server's CPU cores.**

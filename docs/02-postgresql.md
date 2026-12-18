@@ -176,11 +176,20 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA analytics_schema GRANT ALL ON TABLES TO analy
 ALTER DEFAULT PRIVILEGES IN SCHEMA analytics_schema GRANT ALL ON SEQUENCES TO analytics_svc_user;
 GRANT USAGE ON SCHEMA portfolio_schema TO analytics_svc_user;
 GRANT SELECT ON ALL TABLES IN SCHEMA portfolio_schema TO analytics_svc_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA portfolio_schema GRANT SELECT ON TABLES TO analytics_svc_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE portfolio_svc_user IN SCHEMA portfolio_schema GRANT SELECT ON TABLES TO analytics_svc_user;
 ```
 
 > **Note**
 > Analytics Service gets **read-only** access to `portfolio_schema` for cross-referencing portfolio data in valuations.
+>
+> **Important**
+> The `portfolio_schema` tables are created by **Portfolio Service** (Flyway migrations) as the `portfolio_svc_user` role, and they do not exist yet when the grants above are first run. Two things follow:
+> - `ALTER DEFAULT PRIVILEGES` must name `FOR ROLE portfolio_svc_user`. Without it the grant only applies to tables created by `postgres`, and Analytics gets `permission denied for table holdings`.
+> - Run the `SELECT` grant again after Portfolio Service has started (Step 3 below):
+>
+> ```sql
+> GRANT SELECT ON ALL TABLES IN SCHEMA portfolio_schema TO analytics_svc_user;
+> ```
 
 Grant permissions for **Auth Service** user.
 
@@ -214,8 +223,11 @@ sudo -u postgres /usr/pgsql-16/bin/psql -d wmp -c "\dn"
 
 You should see the three schemas listed: `auth_schema`, `analytics_schema`, `portfolio_schema`.
 
-Test remote connectivity from another server (e.g., the Portfolio server).
+Test remote connectivity from another server (e.g., the Portfolio server). Install a `psql` client there first, then use the **private IP of this PostgreSQL server**, not `localhost` (`localhost` on the other server is that server itself).
 
 ```shell
-psql -h localhost -U portfolio_svc_user -d wmp -c "SELECT current_schema();"
+sudo dnf install -y postgresql
+psql -h <POSTGRESQL-PRIVATE-IP> -U portfolio_svc_user -d wmp -c "SELECT current_schema();"
 ```
+
+Enter `localdev123` when prompted. The result is `public`, because the connection's default search path is not changed; that is expected.

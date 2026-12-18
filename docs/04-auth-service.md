@@ -119,6 +119,7 @@ systemctl start auth-service
 > systemctl stop auth-service
 > cd /app && tar xzf /tmp/auth-service.tar.gz
 > CGO_ENABLED=0 go build -o auth-service ./cmd/server
+> chown -R appuser:appuser /app && chmod o-rwx /app -R
 > systemctl start auth-service
 > ```
 

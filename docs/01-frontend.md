@@ -189,6 +189,11 @@ http {
             proxy_set_header X-Forwarded-Proto $scheme;
         }
 
+        # Unknown API paths -> real 404 (must not fall through to index.html)
+        location /api/ {
+            return 404;
+        }
+
         # SPA fallback — serves index.html for client-side routing
         location / {
             try_files $uri $uri/ /index.html;
